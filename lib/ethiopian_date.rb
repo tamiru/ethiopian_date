@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 
 require_relative "ethiopian_date/version"
 require "date"
@@ -35,21 +36,15 @@ module EthiopianDate
 
   def fromEthiopicToGregorian(year, month, day)
     #TODO : Handle Exceptions when there is a wrong input
-    year = year
-    month = month
-    day = day
-    if (year <= 0)
-      era = JD_EPOCH_OFFSET_AMETE_ALEM
-    else
-      era = JD_EPOCH_OFFSET_AMETE_MIHRET
-    end
-    jdn = jdn_from_ethiopic(year, month, day, era)
+    # Years are always counted in the Amete Mihret era; years <= 0 are
+    # proleptic, so conversions round-trip in both directions.
+    jdn = jdn_from_ethiopic(year, month, day, JD_EPOCH_OFFSET_AMETE_MIHRET)
     return gregorian_from_jdn(jdn)
   end
   #@example to_gregorian('19/12/1989')
   def to_gregorian(d)
     #dt=d.to_s(:db)
-    if d.present?
+    if !d.nil? && !d.to_s.strip.empty?
       a = d.to_s.split("/")
       return fromEthiopicToGregorian(a[2].to_i, a[1].to_i, a[0].to_i)
     else
@@ -64,11 +59,7 @@ module EthiopianDate
   #@example fromEthiopicToGregorian(2012,5,21)
   def fromGregorianToEthiopic(year, month, day)
     jdn = jdn_from_gregorian(year, month, day)
-    if jdn >= JD_EPOCH_OFFSET_AMETE_MIHRET + 365
-      era = JD_EPOCH_OFFSET_AMETE_MIHRET
-    else
-      era = JD_EPOCH_OFFSET_AMETE_ALEM
-    end
+    era = JD_EPOCH_OFFSET_AMETE_MIHRET
     r = (jdn - era).modulo(1461)
     n = (r.modulo(365)) + (365 * (r / 1460))
     eyear = 4 * ((jdn - era) / 1461) + r / 365 - r / 1460
@@ -88,8 +79,8 @@ module EthiopianDate
     year = d[0]
     month = d[1]
     day = d[2]
-    day = day.to_s.length < 2 ? '0' << day.to_s : day
-    return "#{AmharicMonths[month.to_s]} #{day}, #{year}"
+    day = day.to_i.to_s.rjust(2, '0')
+    return "#{AmharicMonths[month.to_i.to_s]} #{day}, #{year}"
   end
 
   private
@@ -116,37 +107,7 @@ module EthiopianDate
   end
 
   def gregorian_from_jdn(jdn)
-    date = { :year => -1, :month => -1, :day => -1 }
-    r2000 = (jdn - JD_EPOCH_OFFSET_GREGORIAN) % 730485
-    r400 = (jdn - JD_EPOCH_OFFSET_GREGORIAN) % 146097
-    r100 = r400 % 36524
-    r4 = r100 % 1461
-
-    n = (r4 % 365) + 365 * (r4 / 1460)
-    s = r4 / 1095
-    aprime = 400 * ((jdn - JD_EPOCH_OFFSET_GREGORIAN) / 146097) + (100 * (r400 / 36524)) + (4 * (r100 / 1461)) + (r4 / 365) - (r4 / 1460) - (r2000 / 730484)
-    date[:year] = aprime + 1
-    t = (364 + s - n) / 306
-    date[:month] = t * ((n / 31) + 1) + (1 - t) * (((5 * (n - s) + 13) / 153) + 1)
-    n += 1 - (r2000 / 730484)
-    date[:day] = n
-
-    if ((r100 == 0) && (n == 0) && (r400 != 0))
-      date[:month] = 12
-      date[:day] = 31
-    else
-      MonthDays[2] = isGregorianLeap(date[:year]) ? 29 : 28
-      for i in 1..Nmonths
-        if (n <= MonthDays[i])
-          date[:day] = n
-          break
-        end
-        n -= MonthDays[i]
-      end
-    end
-    gregorian_date = Date.new(date[:year], date[:month], date[:day])
-
-    return gregorian_date
+    Date.jd(jdn, Date::GREGORIAN)
   end
 
   def isGregorianLeap(year)

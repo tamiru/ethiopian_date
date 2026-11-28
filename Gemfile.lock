@@ -1,18 +1,21 @@
 PATH
   remote: .
   specs:
-    ethiopian_date (1.1.0)
+    ethiopian_date (2.3.1)
 
 GEM
   remote: https://rubygems.org/
   specs:
+    minitest (5.27.0)
     rake (13.0.3)
 
 PLATFORMS
   x64-mingw32
+  x86_64-linux
 
 DEPENDENCIES
   ethiopian_date!
+  minitest (~> 5.0)
   rake (~> 13.0)
 
 BUNDLED WITH
